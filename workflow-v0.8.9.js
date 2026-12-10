@@ -430,6 +430,7 @@ async function reconnectFolders(){
 async function refreshIncoming(){
   var select=byId("wfPdfSelect"),dir=state.folders.incoming;
   if(!select)return;
+  byId("wfCopyNameStatus").hidden=true;
   if(!dir){state.files=[];select.innerHTML='<option value="">Choose Incoming folder first</option>';return;}
   if(!(await permission(dir,false))){
     state.files=[];
@@ -461,6 +462,25 @@ async function refreshIncoming(){
     select.append(option);
   });
   setStatus("wfIncomingStatus",found.length+" PDF"+(found.length===1?"":"s")+" available; oldest first.","ok");
+}
+function nameFromMccdFilename(filename){
+  var match=/^\s*(.+?)\s+MCCD(?:\s+.*)?\.pdf$/i.exec(filename);
+  return match ? match[1].trim().replace(/\s+/g," ") : "";
+}
+async function copySelectedName(){
+  var select=byId("wfPdfSelect");
+  var item=select.value==="" ? null : state.files[Number(select.value)];
+  var name=item ? nameFromMccdFilename(item.name) : "";
+  if(!name){
+    setStatus("wfCopyNameStatus",item?"Expected a filename in the format First name Surname MCCD.pdf.":"Select an MCCD from Incoming first.","warning");
+    return;
+  }
+  try{
+    await navigator.clipboard.writeText(name);
+    setStatus("wfCopyNameStatus","Name copied. Use Ctrl+F in the spreadsheet to paste it.","ok");
+  }catch(e){
+    setStatus("wfCopyNameStatus","Clipboard unavailable. Select and copy this name: "+name,"warning");
+  }
 }
 async function openSelected(){
   var select=byId("wfPdfSelect");
@@ -554,8 +574,8 @@ function installUi(){
     '<div class="button-row wrap"><button id="wfReconnect" class="secondary compact">Reconnect saved folders</button></div>'+
     '<p id="wfFolderStatus" class="help-text">Checking remembered folders…</p></div></div>'+
     '<div id="wfMobilePanel" class="wf-panel hidden"><h3>Phone / Android workflow</h3><p>Android does not allow a PWA to adopt the whole Downloads folder. Use <strong>Choose PDF</strong> in step 2 below to open the individual MCCD, then after review use <strong>Approve / Share</strong> to save the signed PDF back to OneDrive.</p></div><div class="wf-incoming"><h3>Incoming MCCD</h3><div class="wf-open-row"><select id="wfPdfSelect"><option value="">Choose Incoming folder first</option></select>'+
-    '<button id="wfRefreshIncoming" class="secondary compact">Refresh</button><button id="wfOpenSelected" class="primary compact">Open selected MCCD</button></div>'+
-    '<p id="wfIncomingStatus" class="help-text">The standard Choose PDF control remains available for phone or unfamiliar-machine use.</p>'+
+    '<button id="wfRefreshIncoming" class="secondary compact">Refresh</button><button id="wfOpenSelected" class="primary compact">Open selected MCCD</button><button id="wfCopyName" type="button" class="secondary compact">Copy name</button></div>'+
+    '<p id="wfCopyNameStatus" class="help-text" role="status" hidden></p><p id="wfIncomingStatus" class="help-text">The standard Choose PDF control remains available for phone or unfamiliar-machine use.</p>'+
     '<p id="wfTransactionStatus" class="help-text"></p></div></section>'
   );
   byId("wfToggleSignerDetails").addEventListener("click",function(){
@@ -586,6 +606,11 @@ function installUi(){
   byId("wfChooseSigned").addEventListener("click",function(){chooseFolder("signed").catch(function(e){setStatus("wfFolderStatus",e.message,"error");});});
   byId("wfChooseArchive").addEventListener("click",function(){chooseFolder("archive").catch(function(e){setStatus("wfFolderStatus",e.message,"error");});});
   byId("wfReconnect").addEventListener("click",function(){reconnectFolders().catch(function(e){setStatus("wfFolderStatus",e.message,"error");});});
+  byId("wfPdfSelect").addEventListener("change",function(){byId("wfCopyNameStatus").hidden=true;});
+  byId("wfCopyName").addEventListener("click",function(){
+    byId("wfCopyNameStatus").hidden=false;
+    copySelectedName();
+  });
   byId("wfRefreshIncoming").addEventListener("click",function(){refreshIncoming().catch(function(e){setStatus("wfIncomingStatus",e.message,"error");});});
   byId("wfOpenSelected").addEventListener("click",function(){openSelected().catch(function(e){setStatus("wfIncomingStatus",e.message,"error");});});
   var coreSignature=byId("signatureFile");
