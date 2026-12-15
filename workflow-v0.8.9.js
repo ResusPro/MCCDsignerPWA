@@ -464,15 +464,15 @@ async function refreshIncoming(){
   setStatus("wfIncomingStatus",found.length+" PDF"+(found.length===1?"":"s")+" available; oldest first.","ok");
 }
 function nameFromMccdFilename(filename){
-  var match=/^\s*(.+?)\s+MCCD(?:\s+.*)?\.pdf$/i.exec(filename);
-  return match ? match[1].trim().replace(/\s+/g," ") : "";
+  var words=filename.replace(/\.pdf$/i,"").trim().split(/\s+/);
+  return words.length>=2 ? words.slice(0,2).join(" ") : "";
 }
 async function copySelectedName(){
   var select=byId("wfPdfSelect");
   var item=select.value==="" ? null : state.files[Number(select.value)];
   var name=item ? nameFromMccdFilename(item.name) : "";
   if(!name){
-    setStatus("wfCopyNameStatus",item?"Expected a filename in the format First name Surname MCCD.pdf.":"Select an MCCD from Incoming first.","warning");
+    setStatus("wfCopyNameStatus",item?"The filename needs to start with a first name and surname.":"Select an MCCD from Incoming first.","warning");
     return;
   }
   try{
